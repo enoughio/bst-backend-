@@ -5,9 +5,464 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+
+
+// User models (equivalent to Django AbstractUser and related models)
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  username    String   @unique
+  password    String
+  firstName   String?  
+  lastName    String?  
+  mobile      String?  @db.VarChar(10)
+  avatar      String?  @default("default.jpg")
+  address     String?
+  gender      Gender   @default(MALE)
+  dob         DateTime @default(now()) @db.Date
+  idProof     String?  
+  isActive    Boolean  @default(true) 
+  isStaff     Boolean  @default(false) 
+  isSuperuser Boolean  @default(false) 
+  dateJoined  DateTime @default(now()) 
+  lastLogin   DateTime? 
+  
+  // Foreign key relationships
+  clubId      String?  
+  club        Club?    @relation(fields: [clubId], references: [clubId])
+  
+  // Related models
+  members     Member[]
+  admins      Admin[]
+ 
+}
+
+model Member {
+  id         String     @id @default(uuid())
+  userId     String     @unique 
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       String     @default("Member")
+  occupation Occupation @default(STUDENT)
+  
+  // Relationships
+  awards                    MemberAward[]
+  executiveCommittee        ExecutiveCommittee[]
+  membershipHistory         MembershipHistory[]
+  removalRequests           MemberRemovalRequest[] @relation("MemberRemovalRequests")
+  
+  // Meeting roles
+  mocMeetings               Meeting[] @relation("MOCMeetings")
+  omcMeetings               Meeting[] @relation("OMCMeetings")
+  moderatorMeetings         Meeting[] @relation("ModeratorMeetings")
+  coordinatorMeetings       Meeting[] @relation("CoordinatorMeetings")
+  timekeeperMeetings        Meeting[] @relation("TimekeeperMeetings")
+  listenerMeetings          Meeting[] @relation("ListenerMeetings")
+  fillerCounterMeetings     Meeting[] @relation("FillerCounterMeetings")
+  speaker1Meetings          Meeting[] @relation("Speaker1Meetings")
+  speaker2Meetings          Meeting[] @relation("Speaker2Meetings")
+  speaker3Meetings          Meeting[] @relation("Speaker3Meetings")
+  speechEvaluator1Meetings  Meeting[] @relation("SpeechEvaluator1Meetings")
+  speechEvaluator2Meetings  Meeting[] @relation("SpeechEvaluator2Meetings")
+  presidentMeetings         Meeting[] @relation("PresidentMeetings")
+  vpeEducationMeetings      Meeting[] @relation("VPEMeetings")
+  vpeMembershipMeetings     Meeting[] @relation("VPMMeetings")
+  vpePublicRelationsMeetings Meeting[] @relation("VPPRMeetings")
+  secretaryMeetings         Meeting[] @relation("SecretaryMeetings")
+  sergeantAtArmsMeetings    Meeting[] @relation("SAAMeetings")
+  
+  // Project assignments
+  projectAssignments        ProjectAssignment[]
+  
+  
+}
+
+model Admin {
+  id         String    @id @default(uuid())
+  userId     String    @unique 
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       AdminRole @default(ADMIN)
+  
+  // Relations
+  removalRequestsCreated MemberRemovalRequest[] @relation("AdminRemovalRequests")
+  
+  
+}
+
+model MemberRemovalRequest {
+  id          Int       @id @default(autoincrement())
+  memberId    String    
+  member      Member    @relation("MemberRemovalRequests", fields: [memberId], references: [id], onDelete: Cascade)
+  requestedById String  
+  requestedBy Admin     @relation("AdminRemovalRequests", fields: [requestedById], references: [id], onDelete: Cascade)
+  reason      String?
+  status      RequestStatus @default(PENDING)
+  createdAt   DateTime  @default(now()) 
+  updatedAt   DateTime  @updatedAt 
+  
+  
+}
+
+// Club and Initiative models
+model Initiative {
+  id           Int     @id @default(autoincrement())
+  title        String?
+  eligibleAge  String?  @db.VarChar(10)
+  description  String?
+  maxClubSize  Int     @default(0) 
+  
+  // Foreign key
+  membershipId String? 
+  membership   Membership? @relation(fields: [membershipId], references: [id])
+  
+  // Relations
+  clubs        Club[]
+  
+  
+}
+
+model Club {
+  clubId      String  @id @default(cuid())  @db.VarChar(5)
+  clubName    String  @default("Bharat Storytellers") 
+  street      String?
+  city        String
+  state       String
+  postalCode  String   @db.VarChar(20)
+  country     String
+  meetingTime String  @default("Tuesdays, 6:30 PM") 
+
+  image       String?
+  description String?
+  email       String?
+  mobile      String? @db.VarChar(20)
+  
+  // Foreign key
+  initiativeId Int?    
+  initiative   Initiative? @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  
+  // Relations
+  users       User[]
+  events      Event[]
+  meetings    Meeting[]
+  
+  
+}
+
+// Membership models
+model Membership {
+  id               String @id @default(cuid()) @db.VarChar(4)
+  name             String @unique @db.VarChar(150)
+  fee              Decimal @default(0.00) @db.Decimal(10, 2)
+  durationInMonths Int    @default(6) 
+  
+  // Relations
+  initiatives      Initiative[]
+  membershipHistory MembershipHistory[]
+  
+  
+}
+
+model MembershipHistory {
+  id             Int        @id @default(autoincrement())
+  memberId       String     
+  member         Member     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  membershipTypeId String   
+  membershipType Membership @relation(fields: [membershipTypeId], references: [id], onDelete: Cascade)
+  startDate      DateTime?  @default(now())  @db.Date
+  endDate        DateTime?   @db.Date
+  
+  
+}
+
+// Award models
+model Award {
+  id      Int      @id @default(autoincrement())
+  title   String?
+  date    DateTime @default(now()) @db.Date
+  type    String?  @db.VarChar(100)
+  
+  // Relations
+  members MemberAward[]
+  
+}
+
+model MemberAward {
+  memberId String 
+  member   Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  awardId  Int    
+  award    Award  @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  
+  @@id([memberId, awardId])
+  
+}
+
+// Event models
+model Event {
+  eventId     String   @id  @db.VarChar(6)
+  title       String?
+  description String?
+  date        DateTime @db.Date
+  time        DateTime @default(now()) @db.Time
+  location    String?
+  image       String?
+  highlighted Boolean  @default(false)
+  attendees   Int      @default(0)
+  maxCapacity Int      @default(0) 
+  ticketPrice String   @default("0")  @db.VarChar(50)
+  categories  Json?
+  
+  // Foreign key
+  clubId      String   
+  club        Club     @relation(fields: [clubId], references: [clubId], onDelete: Cascade)
+  
+  // Relations
+  speakers         EventSpeaker[]
+  scheduleItems    EventScheduleItem[]
+  photos           EventPhotoLink[]
+  registrations    EventRegistration[]
+  
+}
+
+model Speaker {
+  id    Int     @id @default(autoincrement())
+  name  String
+  role  String
+  bio   String
+  image String?
+  
+  // Relations
+  events EventSpeaker[]
+  
+}
+
+model EventSpeaker {
+  eventId   String  
+  event     Event   @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+  speakerId Int     
+  speaker   Speaker @relation(fields: [speakerId], references: [id], onDelete: Cascade)
+  
+  @@id([eventId, speakerId])
+  
+}
+
+model ScheduleItem {
+  id          Int    @id @default(autoincrement())
+  time        String @db.VarChar(100)
+  title       String
+  description String?
+  
+  // Relations
+  events      EventScheduleItem[]
+  
+}
+
+model EventScheduleItem {
+  eventId        String       
+  event          Event        @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+  scheduleItemId Int          
+  scheduleItem   ScheduleItem @relation(fields: [scheduleItemId], references: [id], onDelete: Cascade)
+  
+  @@id([eventId, scheduleItemId])
+  
+}
+
+model EventPhoto {
+  id    Int     @id @default(autoincrement())
+  image String?
+  alt   String? @default("")
+  
+  // Relations
+  events EventPhotoLink[]
+  
+}
+
+model EventPhotoLink {
+  eventId      String     
+  event        Event      @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+  eventPhotoId Int        
+  eventPhoto   EventPhoto @relation(fields: [eventPhotoId], references: [id], onDelete: Cascade)
+  
+  @@id([eventId, eventPhotoId])
+  
+}
+
+// Event Registration models
+model EventRegistration {
+  regId       String      @id @default(cuid())  @db.VarChar(6)
+  eventId     String      
+  event       Event       @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+  name        String?
+  email       String?
+  phoneNumber String?      @db.VarChar(10)
+  address     String?
+  gender      Gender      @default(MALE)
+  occupation  Occupation  @default(STUDENT)
+  fee         Decimal     @default(0.00) @db.Decimal(10, 2)
+  
+  // Relations
+  payment     Payment?
+  
+}
+
+model Payment {
+  id             Int               @id @default(autoincrement())
+  registrationId String            @unique 
+  registration   EventRegistration @relation(fields: [registrationId], references: [regId], onDelete: Cascade)
+  paymentId      String?            @db.VarChar(100)
+  orderId        String?            @db.VarChar(100)
+  signature      String?           @db.VarChar(200)
+  amount         Decimal           @db.Decimal(10, 2)
+  currency       String            @default("INR") @db.VarChar(3)
+  status         PaymentStatus     @default(CREATED)
+  createdAt      DateTime          @default(now()) 
+  updatedAt      DateTime          @updatedAt 
+  
+}
+
+// Executive Committee model
+model ExecutiveCommittee {
+  id       Int            @id @default(autoincrement())
+  memberId String?        
+  member   Member?        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role     ExecutiveRole  @default(PRESIDENT)
+  
+}
+
+// Meeting models
+model Meeting {
+  meetingId   Int         @id @default(autoincrement()) 
+  title       String?
+  date        DateTime    @default(now()) @db.Date
+  startTime   DateTime    @default(now())  @db.Time
+  endTime     DateTime    @default(now())  @db.Time
+  description String?
+  meetingType MeetingType @default(WEEKLY) 
+  createdAt   DateTime?   @default(now())  @db.Date
+  
+  // Foreign key
+  clubId      String      
+  club        Club        @relation(fields: [clubId], references: [clubId], onDelete: Cascade)
+  
+  // Meeting roles (all optional)
+  mocId                      String? 
+  moc                        Member? @relation("MOCMeetings", fields: [mocId], references: [id], onDelete: SetNull)
+  omcId                      String? 
+  omc                        Member? @relation("OMCMeetings", fields: [omcId], references: [id], onDelete: SetNull)
+  moderatorId                String? 
+  moderator                  Member? @relation("ModeratorMeetings", fields: [moderatorId], references: [id], onDelete: SetNull)
+  coordinatorId              String? 
+  coordinator                Member? @relation("CoordinatorMeetings", fields: [coordinatorId], references: [id], onDelete: SetNull)
+  timekeeperId               String? 
+  timekeeper                 Member? @relation("TimekeeperMeetings", fields: [timekeeperId], references: [id], onDelete: SetNull)
+  listenerId                 String? 
+  listener                   Member? @relation("ListenerMeetings", fields: [listenerId], references: [id], onDelete: SetNull)
+  fillerCounterId            String? 
+  fillerCounter              Member? @relation("FillerCounterMeetings", fields: [fillerCounterId], references: [id], onDelete: SetNull)
+  speaker1Id                 String? 
+  speaker1                   Member? @relation("Speaker1Meetings", fields: [speaker1Id], references: [id], onDelete: SetNull)
+  speaker2Id                 String? 
+  speaker2                   Member? @relation("Speaker2Meetings", fields: [speaker2Id], references: [id], onDelete: SetNull)
+  speaker3Id                 String? 
+  speaker3                   Member? @relation("Speaker3Meetings", fields: [speaker3Id], references: [id], onDelete: SetNull)
+  speechEvaluator1Id         String? 
+  speechEvaluator1           Member? @relation("SpeechEvaluator1Meetings", fields: [speechEvaluator1Id], references: [id], onDelete: SetNull)
+  speechEvaluator2Id         String? 
+  speechEvaluator2           Member? @relation("SpeechEvaluator2Meetings", fields: [speechEvaluator2Id], references: [id], onDelete: SetNull)
+  presidentId                String? 
+  president                  Member? @relation("PresidentMeetings", fields: [presidentId], references: [id], onDelete: SetNull)
+  vicePresidentEducationId   String? 
+  vicePresidentEducation     Member? @relation("VPEMeetings", fields: [vicePresidentEducationId], references: [id], onDelete: SetNull)
+  vicePresidentMembershipId  String? 
+  vicePresidentMembership    Member? @relation("VPMMeetings", fields: [vicePresidentMembershipId], references: [id], onDelete: SetNull)
+  vicePresidentPublicRelationsId String? 
+  vicePresidentPublicRelations   Member? @relation("VPPRMeetings", fields: [vicePresidentPublicRelationsId], references: [id], onDelete: SetNull)
+  secretaryId                String? 
+  secretary                  Member? @relation("SecretaryMeetings", fields: [secretaryId], references: [id], onDelete: SetNull)
+  sergeantAtArmsId           String? 
+  sergeantAtArms             Member? @relation("SAAMeetings", fields: [sergeantAtArmsId], references: [id], onDelete: SetNull)
+  
+}
+
+// Project models
+model Project {
+  projectId   Int                 @id @default(autoincrement()) 
+  title       String
+  description String?
+  
+  // Relations
+  assignments ProjectAssignment[]
+  
+}
+
+model ProjectAssignment {
+  id           Int       @id @default(autoincrement())
+  memberId     String    
+  member       Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  projectId    Int       
+  project      Project   @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  assignedDate DateTime? 
+  deadline     DateTime?
+  
+}
+
+// Razorpay Transaction model
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  paymentId String    @db.VarChar(200)
+  orderId   String    @db.VarChar(200)
+  signature String?  @db.VarChar(500)
+  amount    Int
+  createdAt DateTime @default(now()) 
+}
+
+// Enums
+enum Gender { 
+
+  MALE
+  FEMALE 
+  OTHER  
+}
+
+enum Occupation {
+  STUDENT        
+  EMPLOYEE       
+  BUSINESS       
+  SELF_EMPLOYED  
+}
+
+enum AdminRole {
+  ADMIN       
+  SUPER_ADMIN 
+}
+
+enum RequestStatus {
+  PENDING  
+  APPROVED 
+  REJECTED 
+}
+
+enum PaymentStatus {
+  CREATED  
+  CAPTURED 
+  FAILED   
+}
+
+enum ExecutiveRole {
+  PRESIDENT                        
+  VICE_PRESIDENT_EDUCATION          
+  VICE_PRESIDENT_MEMBERSHIP         
+  VICE_PRESIDENT_PUBLIC_RELATIONS   
+  SECRETARY                        
+  SERGEANT_AT_ARMS                  
+}
+
+enum MeetingType {
+  WEEKLY              
+  EXECUTIVE_COMMITTEE 
 }
