@@ -150,8 +150,6 @@ model Club {
   users       User[]
   events      Event[]
   meetings    Meeting[]
-  
-  
 }
 
 // Membership models
