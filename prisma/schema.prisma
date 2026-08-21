@@ -10,6 +10,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+
 }
 
 
@@ -163,7 +164,6 @@ model Membership {
   initiatives      Initiative[]
   membershipHistory MembershipHistory[]
   
-  
 }
 
 model MembershipHistory {
@@ -174,8 +174,7 @@ model MembershipHistory {
   membershipType Membership @relation(fields: [membershipTypeId], references: [id], onDelete: Cascade)
   startDate      DateTime?  @default(now())  @db.Date
   endDate        DateTime?   @db.Date
-  
-  
+
 }
 
 // Award models
@@ -316,6 +315,8 @@ model Payment {
   orderId        String?            @db.VarChar(100)
   signature      String?           @db.VarChar(200)
   amount         Decimal           @db.Decimal(10, 2)
+  month          Int?
+  day            Int?
   currency       String            @default("INR") @db.VarChar(3)
   status         PaymentStatus     @default(CREATED)
   createdAt      DateTime          @default(now()) 
